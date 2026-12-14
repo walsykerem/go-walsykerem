@@ -2,8 +2,10 @@ package seeders
 
 import (
 	"context"
+	"os"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/hash"
 
 	"app/database/factories"
 	"app/models"
@@ -14,11 +16,20 @@ var All = []laravel.Seeder{
 }
 
 func database(ctx context.Context) error {
-	// _, err := factories.User.CreateMany(ctx, 10)
+	password := os.Getenv("SEED_PASSWORD")
+	if password == "" {
+		return nil
+	}
 
-	_, err := factories.User.Create(ctx, func(user *models.User) {
+	hashed, err := hash.Make(ctx, password)
+	if err != nil {
+		return err
+	}
+
+	_, err = factories.User.Create(ctx, func(user *models.User) {
 		user.Name = "Test User"
 		user.Email = "test@example.com"
+		user.Password = hashed
 	})
 
 	return err
