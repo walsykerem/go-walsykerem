@@ -1,0 +1,32 @@
+name: Fill pull request description
+
+# The native pull request template does not fill in this repository, so the body
+# is set here from .github/PULL_REQUEST_TEMPLATE/<branch>.md on the base branch.
+# pull_request_target reads the workflow from the default branch, so it does not
+# execute code from the head branch.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set the body from the matching template
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          name="${BRANCH##*/}"
+          file=".github/PULL_REQUEST_TEMPLATE/${name}.md"
+          if [ -f "$file" ]; then
+            gh pr edit "$PR" --body-file "$file"
+          else
+            echo "no template for ${BRANCH}, leaving the body untouched"
+          fi
